@@ -216,14 +216,7 @@ def run_seed(
         n_classes=n_classes
     ).to(device)
 
-    # Freeze all layers except the final classifier
-    for param in model.net[:-1].parameters():
-        param.requires_grad = False
-
-    optimizer = torch.optim.Adam(
-        filter(lambda p: p.requires_grad, model.parameters()),
-        lr=1e-3
-    )
+    optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
     criterion = nn.CrossEntropyLoss()
 
     train_loader = DataLoader(
@@ -253,6 +246,10 @@ def run_seed(
             optimizer.step()
 
     # Fine-tuning on transfer set
+    # Freeze all layers except the final classifier
+    for param in model.net[:-1].parameters():
+        param.requires_grad = False
+    optimizer = torch.optim.Adam(model.net[-1].parameters(), lr=1e-3)
     model.train()
     for _ in range(ft_epochs):
         for xb, yb in transfer_loader:
